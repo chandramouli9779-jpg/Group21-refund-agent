@@ -114,6 +114,14 @@ Rule for this log: each decision is proposed, discussed and approved by the lear
 - **Reason:** Standard tooling with nothing new to learn; pinned versions mean the VM installs exactly what the laptop has.
 - **Caution:** Anaconda is also installed on the laptop. Do not create or activate the project's venv while the conda `(base)` environment is active, and do not `conda install` into it.
 
+## D-016: Editor
+- **Date:** 20 Dec 2026
+- **Decision:** VS Code, with the Python extension
+- **Options considered:** PyCharm (unified product: core features free, 30-day Pro trial), VS Code, Jupyter
+- **History:** PyCharm was chosen first, but it turned out not to be installed (Anaconda Navigator only links to it), so the choice was revisited.
+- **Reason:** The laptop has 7.8 GB of usable RAM and runs the editor and qwen2.5:3b at the same time. VS Code uses about 0.5–1 GB, compared with 1.5–2.5 GB for PyCharm, which leaves more memory for Ollama. It is free and has a good Python debugger.
+- **Note:** Select `.venv\Scripts\python.exe` as the interpreter, not a conda interpreter (D-015). Jupyter is for quick experiments only, because the project runs several programs at the same time (MCP servers, A2A agent, workflow).
+
 ## D-017: Repository visibility
 - **Date:** 20 Dec 2026
 - **Decision:** Public
