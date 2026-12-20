@@ -1,0 +1,149 @@
+# Decision Log: Group21 Refund Agent
+
+Project: Problem 4, Customer support refund resolution
+Group: Group21 (two parallel implementations: G. Chandramouli and Atindra)
+This log: G. Chandramouli's implementation
+Environment: laptop with Windows 11 Home (26H2), Intel i5-1135G7, 8 GB RAM, no discrete GPU; VM on AWS EC2 with Ubuntu 24.04 LTS, AMD EPYC 7571 (4 cores / 8 threads), 31 GB RAM, about 16 GB free disk
+Submission deadline: Sunday, 3 January 2027, 11:59 PM IST
+
+Rule for this log: each decision is proposed, discussed and approved by the learner before it is recorded here. Entries marked **PENDING** are proposals that have not been approved yet.
+
+---
+
+## D-001: LLM provider
+- **Date:** 20 Dec 2026
+- **Decision:** Ollama (local models). A virtual machine is available for heavier runs.
+- **Options considered:** A) Anthropic API (paid, separate from the Claude Pro plan); B) Gemini free tier; C) Ollama, local
+- **Reason:** No API cost and no rate limits; everything runs on our own hardware.
+- **Consequence:** Local models make more mistakes than cloud models, so safety-critical logic stays in code (see D-005).
+
+## D-002: Orchestration framework
+- **Date:** 20 Dec 2026
+- **Decision:** LangGraph
+- **Options considered:** LangGraph, CrewAI, plain Python
+- **Reason:** The problem needs branches, a retry loop with a fixed limit, a pause for human approval and an audit trail. LangGraph supports these directly through state, nodes, edges and checkpoints.
+- **Lecture reference:** S11 slide 55 (refund processing is given as a LangGraph use case); S11 slide 46 (ShopEasy refund workflow)
+
+## D-003: Team structure
+- **Date:** 20 Dec 2026
+- **Decision:** Two separate, complete implementations (the learner's and Atindra's), each in its own GitHub repo. Whether to merge them or submit them separately will be decided later.
+- **Reason:** Each team member can explain a whole system in the viva.
+
+## D-004: LLM model
+- **Date:** 20 Dec 2026
+- **Decision:** `qwen2.5:7b` as the main model (where each model runs is set by D-008)
+- **Options considered:** qwen2.5:7b, llama3.1:8b, qwen2.5:3b
+- **Reason:** Strong at returning structured JSON and at tool calling.
+
+## D-005: Division of responsibility between the LLM and code
+- **Date:** 20 Dec 2026
+- **Decision:** The LLM understands the complaint, rewrites and grades retrieval queries, and writes the reply. Python code makes the refund, reject or escalate decision and enforces every limit (₹2,000 auto-refund cap, own-orders-only, idempotency).
+- **Reason:** Accuracy, the ability to test the system, and guardrails that a model mistake or prompt injection cannot bypass.
+- **Lecture reference:** S10 slide 20: "Keep safety-critical actions and success checks in code, not only in prompts."
+
+## D-006: Mock mode
+- **Date:** 20 Dec 2026
+- **Decision:** Add a switch that replaces the LLM with fixed, scripted responses.
+- **Reason:** The 20-case evaluation and the double-refund test can run quickly with the same results every time; the real model is used for demos.
+
+## D-007: Decision log
+- **Date:** 20 Dec 2026
+- **Decision:** Every decision is logged in this file after the learner approves it.
+
+## D-008: Where each model runs
+- **Date:** 20 Dec 2026
+- **Decision:** The laptop runs `qwen2.5:3b` for development and debugging. The VM runs `qwen2.5:7b` for demos and final quality runs. The 20-case evaluation and the double-refund tests use mock mode.
+- **Options considered:** A) 7B on the laptop; B) 7B on the VM only; C) mixed
+- **Reason:** With 8 GB of RAM and no GPU, the laptop cannot run the 7B model reliably. The VM has 28 GB of free RAM, but running on CPU it is still slow and limited to 20 hours (C-001).
+- **Viva point:** Compare how the 3B and 7B models behave on the same cases.
+
+## D-009: Repository name
+- **Date:** 20 Dec 2026
+- **Decision:** `Group21-refund-agent`
+- **Reason:** GitHub does not allow spaces in repository names.
+
+## D-010: 12-day schedule
+- **Date:** 20 Dec 2026
+| Day | Date | Stage |
+|---|---|---|
+| 1–2 | 20–21 Dec | Environment setup; refund policy documents, decision rules, 20 test cases |
+| 3 | 22 Dec | Architecture and design |
+| 4–5 | 23–24 Dec | Mock data; Orders MCP server (read) and Payments MCP server (write) with idempotency |
+| 6–7 | 25–26 Dec | Agentic RAG over policy, FAQ and warranty documents |
+| 8–9 | 27–28 Dec | LangGraph workflow; A2A logistics agent |
+| 10 | 29 Dec | Guardrails and audit log |
+| 11 | 30 Dec | 20-case evaluation, double-refund tests, fixes |
+| 12 | 31 Dec | README, architecture diagram, viva preparation |
+| Buffer | 1–3 Jan | Contingency; submit by 3 Jan, 11:59 PM |
+
+## D-011: Moving code and results between machines
+- **Date:** 20 Dec 2026
+- **Decision:** Code moves laptop → GitHub → VM (`git pull`). Results move VM → GitHub → laptop through a committed `results/` folder. Output file names record the machine and model, for example `eval_vm_qwen7b_2026-12-30.json`.
+- **Configuration:** Each machine has its own `.env` file, which is never committed. The model name is the only setting that differs between the two machines.
+- **Security:** Code and Ollama always run on the same machine and talk over `localhost:11434`. Port 11434 stays closed in the EC2 security group, and no SSH tunnel is needed.
+
+## D-012: GitHub access from the VM
+- **Date:** 20 Dec 2026
+- **Decision:** Personal access token (PAT)
+- **Options considered:** SSH deploy key (works for one repo only), personal access token
+- **Reason:** The learner already has a PAT.
+- **Safeguards:** Use a fine-grained token limited to the Group21-refund-agent repo with Contents read/write permission only; set an expiry date after the submission deadline; never commit the token to git or put it in `.env`; store it with git's credential helper on the VM.
+
+## D-013: VM hour budget (20 hours in total)
+- **Date:** 20 Dec 2026
+| Use | Hours | When |
+|---|---|---|
+| One-time setup (Python, Ollama, pulling qwen2.5:7b, cloning the repo) | 2 | Days 1–2 |
+| Checking RAG and workflow quality with the 7B model | 4 | Days 7–9 |
+| Final runs with the real 7B model on the 20 cases | 5 | Day 11 |
+| Demo rehearsal and recording | 3 | Day 12 |
+| Reserve | 6 | Any time |
+- **Rule:** Do all development and debugging on the laptop with qwen2.5:3b or in mock mode. Start the VM only for the uses listed above, and record the hours used in `results/vm_hours.md`.
+
+## D-014: Python version
+- **Date:** 20 Dec 2026
+- **Decision:** Python 3.12 on both machines. On the laptop, 3.12.10 is installed alongside the existing 3.14.3, which stays the default, and the project uses 3.12 through the `py -3.12` launcher. The VM uses the 3.12 that comes with Ubuntu 24.04.
+- **Options considered:** A) add 3.12 to the laptop; B) install 3.14 on the VM; C) run different versions on the two machines
+- **Reason:** The same version on both machines avoids bugs that appear only on the VM, which matters because VM time is limited (C-001). Libraries support 3.12 best.
+- **Note:** 3.12.10 is the last 3.12 release that has a Windows installer; later 3.12 releases are security fixes only.
+
+## D-015: Package management
+- **Date:** 20 Dec 2026
+- **Decision:** `venv` + `pip`, with exact versions pinned in `requirements.txt`
+- **Options considered:** venv + pip, uv
+- **Reason:** Standard tooling with nothing new to learn; pinned versions mean the VM installs exactly what the laptop has.
+- **Caution:** Anaconda is also installed on the laptop. Do not create or activate the project's venv while the conda `(base)` environment is active, and do not `conda install` into it.
+
+## D-017: Repository visibility
+- **Date:** 20 Dec 2026
+- **Decision:** Public
+- **Options considered:** private until submission, public from the start
+- **Consequence:** Anyone, including other groups, can see work in progress. Secrets must never be committed; `.env` is excluded by `.gitignore` (D-019).
+
+## D-018: Project location on the laptop
+- **Date:** 20 Dec 2026
+- **Decision:** `C:\Users\Gopujaya\Group21-refund-agent`
+- **Reason:** A short path with no spaces, outside OneDrive-synced folders such as Documents and Desktop.
+
+## D-019: Files the repository starts with
+- **Date:** 20 Dec 2026
+- **Decision:** GitHub's Python `.gitignore` template (which excludes `.venv/`, `.env` and caches); GitHub's placeholder `README.md`, which we will replace with our own content; `Decision.md`. No license. Git hash algorithm: SHA-1 (GitHub's default; it cannot be changed after the repository is created).
+- **Options considered (README):** A) no README, keep the .gitignore; B) empty repository, everything created locally; C) GitHub placeholder README. Chose C.
+- **Options considered (hash):** SHA-1 (default, works with all tools); SHA-256 (in preview, so some tools and IDEs may not support it). Chose SHA-1.
+- **Git identity:** user.name `Chandramouli`, user.email `chandramouli9779@gmail.com` (already configured)
+
+## D-020: PowerShell execution policy (laptop)
+- **Date:** 20 Dec 2026
+- **Decision:** `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+- **Options considered:** A) RemoteSigned for the current user (permanent); B) Bypass for the current window only; C) use Command Prompt with `activate.bat`
+- **Reason:** Lets the venv activation script run in PowerShell without a workaround each time. Scripts downloaded from the internet must still be signed, and other user accounts are not affected.
+- **Result:** venv activated; `python --version` prints 3.12.10
+
+## C-001: Constraint, VM time budget
+- **Date:** 20 Dec 2026
+- **Constraint:** The EC2 VM may be used for at most **20 hours** in total. Stop the instance whenever it is not in use.
+
+---
+
+## PENDING (awaiting approval)
+_None._
