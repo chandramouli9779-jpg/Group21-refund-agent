@@ -147,6 +147,12 @@ Rule for this log: each decision is proposed, discussed and approved by the lear
 - **Reason:** Lets the venv activation script run in PowerShell without a workaround each time. Scripts downloaded from the internet must still be signed, and other user accounts are not affected.
 - **Result:** venv activated; `python --version` prints 3.12.10
 
+## D-021: Line-ending rules (.gitattributes)
+- **Date:** 21 Dec 2026
+- **Decision:** Add `.gitattributes` with three rules: `* text=auto`, `*.sh text eol=lf`, `*.ps1 text eol=crlf`
+- **Options considered:** add `.gitattributes` now; do nothing and fix problems if they appear
+- **Reason:** Code is written on Windows (CRLF line endings) and run on Ubuntu (LF). A shell script with CRLF endings fails on Linux (`$'\r': command not found`), which would waste limited VM hours (C-001). Text files are stored in the repository with LF line endings.
+
 ## C-001: Constraint, VM time budget
 - **Date:** 20 Dec 2026
 - **Constraint:** The EC2 VM may be used for at most **20 hours** in total. Stop the instance whenever it is not in use.
