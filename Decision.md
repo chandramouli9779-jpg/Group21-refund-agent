@@ -229,6 +229,50 @@ Rule for this log: each decision is proposed, discussed and approved by the lear
 - **Reason:** A failing test points at the exact rule; the tests read like the specification.
 - **Result:** 38 tests pass (66 in the whole repo). A mutation check confirmed the tests catch off-by-one errors in the refund window and the late grace period, a broken region filter and a loosened cap.
 
+## D-034: Retrieval design (step 3, Agentic RAG)
+- **Date:** 24 Dec 2026
+- **Decisions:**
+  - R-1: One search result = one policy clause (precise, matches what is cited).
+  - R-2: Hard filter by region and purchase date before searching, so a wrong-region or outdated policy can never be retrieved (S8 metadata filtering).
+  - R-3: Write our own BM25 (about 40 lines, no new dependency, fully explainable in the viva).
+  - R-4: Rule-based routing, grading and rewriting first, behind an interface; the LLM plugs in at step 4 and the rules remain as mock mode (D-006).
+- **Limit:** At most `MAX_RETRIEVAL_ROUNDS = 2` (initial search plus one rewrite), from `contracts.py`.
+
+## D-035: Switchable LLM provider (resolves P-001 on Chandramouli's side)
+- **Date:** 24 Dec 2026
+- **Decision:** One small LLM interface with three implementations: mock (rules, for tests), Ollama (local, D-001/D-008) and a hosted API. A setting in `.env` (for example `LLM_PROVIDER=mock|ollama|hosted`) chooses which one runs.
+- **Reason:** Tests stay free and repeatable; no one is blocked waiting for an API key; quality can be compared across providers.
+- **Status:** Agreed by Chandramouli; **awaiting Atindra's agreement** (his plan says "one hosted LLM").
+
+## D-036: Retrieval details (step 3)
+- **Date:** 24 Dec 2026
+- **Decisions (approved "all OK"):**
+  - 3-a Routing: damaged → refund policy; defective → refund policy + warranty; not_received/delayed → refund policy; setup → product FAQ; other/unknown → all three.
+  - 3-b BM25 over the routed clauses, top 3.
+  - 3-c Rule-based grading: sufficient when the clause the issue needs is in the top 3.
+  - 3-d One rewrite: the query plus issue keywords taken from the policy wording.
+  - 3-e Still insufficient after 2 rounds: abstain (no documents), so `decide()` escalates.
+  - 3-f Each round is recorded as a trace (query, hits, scores, grade) for the audit log.
+  - 3-g Files `src/refund/retrieval.py` and `tests/test_retrieval.py` on branch `feature/retrieval`, taken from `feature/decision-engine`.
+- **Implementation notes:**
+  - `policy._in_force` renamed to `policy.in_force` so retrieval can share the same date rule.
+  - **Confirmed (option A, 24 Dec):** a sufficient result also includes the governing refund policy selected by the hard filter (R-2), even if none of its clauses ranked in the top 3. Without it, a setup question (routed to the FAQ only) would make `decide()` escalate, because `decide()` requires exactly one refund policy. Options considered: A) include the governing policy; B) route setup to refund policy + FAQ; C) change `decide()`.
+- **Result:** 28 retrieval tests pass (94 in the repo), including retrieve() → decide() end to end for all 8 seed orders with realistic complaint text.
+
+## D-037: Review fixes for PR #1 (Atindra's feedback)
+- **Date:** 24 Dec 2026
+- **Feedback 1:** The decision ID stayed the same when the order amount or a policy's content changed, so an approval could be reused for a different decision.
+  - **Fix:** `decision_id_for()` now hashes the full order (including `paid_paise`) and the full content of every policy document, not only their IDs. Document order does not affect the ID.
+- **Feedback 2:** Warranty rejections cited only the warranty, although the reason also states that the refund window has passed.
+  - **Fix:** They now cite both the refund policy `damage` clause and the warranty `coverage` clause.
+- **Tests:** 4 new or tightened tests; all 4 fail on the old code and pass on the new code. 42 policy tests (70 on the branch).
+- **Decision:** Both points accepted.
+
+## D-038: When to open PR #2 (retrieval)
+- **Date:** 24 Dec 2026
+- **Decision:** Wait until PR #1 is merged, then open PR #2 from `feature/retrieval` against `main`, so it shows only the retrieval changes.
+- **Options considered:** a) wait for PR #1 to merge; b) open a stacked PR against `feature/decision-engine` now
+
 ## C-001: Constraint, VM time budget
 - **Date:** 20 Dec 2026
 - **Constraint:** The EC2 VM may be used for at most **20 hours** in total. Stop the instance whenever it is not in use.
@@ -237,8 +281,8 @@ Rule for this log: each decision is proposed, discussed and approved by the lear
 
 ## PENDING (awaiting approval)
 
-### P-001: LLM for the shared code (PENDING)
-D-001/D-008 chose Ollama (local); Atindra's plan says "one hosted LLM", with API budget unverified. The shared code needs one choice, or a switch between them.
+### P-001: LLM for the shared code (PENDING Atindra)
+Chandramouli's proposal is D-035 (switchable provider). Waiting for Atindra's agreement.
 
 ### P-002: Submission rules (PENDING)
 Confirm that the course accepts one joint repository from Group21 (D-022 depends on this).
