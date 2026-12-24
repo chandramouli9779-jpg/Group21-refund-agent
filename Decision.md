@@ -211,6 +211,24 @@ Rule for this log: each decision is proposed, discussed and approved by the lear
 - **Date:** 24 Dec 2026
 - **Decision:** `docs/decision_table.md` and `src/refund/policy.py`, on the branch `feature/decision-engine` in `atindra/bits-agentic-refund`, merged through a pull request reviewed by Atindra.
 
+## D-031: Open a draft pull request early
+- **Date:** 24 Dec 2026
+- **Decision:** Open a draft PR from `feature/decision-engine` now, containing the decision table, so Atindra can review the rules before the code is final. The code is added to the same PR later.
+- **Options considered:** A) draft PR now; B) one PR once the code is ready
+- **Reason:** The rules (approvals, escalations, the cap) affect Atindra's workstream too; disagreements found early cost less to fix.
+
+## D-032: Deterministic decision IDs
+- **Date:** 24 Dec 2026
+- **Decision:** `decision_id` = `"DEC-"` + the first 16 hex characters of a SHA-256 hash of the order ID, the complaint, the evaluation date, the IDs of the documents used and the delivery evidence.
+- **Options considered:** a) deterministic hash; b) random uuid4; c) passed in by the caller (would change the agreed `decide()` signature)
+- **Reason:** The same inputs always give the same ID, so tests are repeatable; changed facts give a new ID, so an approval cannot be reused for a different decision. Idempotency of payments is separate (by payment ID, in Atindra's storage).
+
+## D-033: Table-driven tests for `decide()`
+- **Date:** 24 Dec 2026
+- **Decision:** `tests/test_policy.py` has one parametrized pytest case per decision-table row, plus the 8 seed orders, policy selection, human-request cases and property tests (amount never from complaint text, never above the cap, deterministic IDs).
+- **Reason:** A failing test points at the exact rule; the tests read like the specification.
+- **Result:** 38 tests pass (66 in the whole repo). A mutation check confirmed the tests catch off-by-one errors in the refund window and the late grace period, a broken region filter and a loosened cap.
+
 ## C-001: Constraint, VM time budget
 - **Date:** 20 Dec 2026
 - **Constraint:** The EC2 VM may be used for at most **20 hours** in total. Stop the instance whenever it is not in use.
