@@ -189,6 +189,28 @@ Rule for this log: each decision is proposed, discussed and approved by the lear
 - **Decision:** Add `Decision.md` to the shared repo as the joint decision log for both members, alongside `PLAN.md`.
 - **Condition:** Atindra agrees.
 
+## D-028: Order of work for the Policy and workflow workstream
+- **Date:** 24 Dec 2026
+- **Decision:** 1) Understand `policies.json`, `seed.json` and `contracts.py`; 2) deterministic `decide()` function; 3) BM25 retrieval with source selection, region/date filtering, grading and one query rewrite; 4) switchable LLM layer; 5) LangGraph workflow; 6) 20 gold cases and evaluation runner.
+- **Reason:** The decision logic is built and tested in plain Python before any LLM is involved (D-005). Each step depends on the one before it.
+- **Status:** The shared repo was cloned to `C:\Users\Gopujaya\bits-agentic-refund` on 24 Dec and all 28 tests pass on Windows (first D-026 check, no code changes needed). Chandramouli has push access to `atindra/bits-agentic-refund`.
+
+## D-029: Decision table for `decide()`
+- **Date:** 24 Dec 2026
+- **Decision:** Approved the decision table in `docs/decision_table.md` (shared repo), with these interpretations:
+  - Q1: A human request always hands over; an eligible refund within the cap becomes a proposal with `approval_required = true` for staff to approve.
+  - Q2: The warranty covers manufacturing defects only, so damaged items outside the refund window are rejected; defective ones are offered repair or replacement.
+  - Q3: Delivered late: reject, citing the late clause.
+  - Q4: In transit, not yet more than 7 days late: reject for now, with the date the customer can reapply.
+  - Q5: A damage claim on an order delivered without proof is a normal damage case.
+  - Q6: Unknown or other issue: escalate with an abstention reason.
+- **Check:** All 8 seed orders give the outcomes the data was designed for.
+- **Next:** Atindra to review (his plan asks for independent review of gold labels).
+
+## D-030: Where the decision table and code live
+- **Date:** 24 Dec 2026
+- **Decision:** `docs/decision_table.md` and `src/refund/policy.py`, on the branch `feature/decision-engine` in `atindra/bits-agentic-refund`, merged through a pull request reviewed by Atindra.
+
 ## C-001: Constraint, VM time budget
 - **Date:** 20 Dec 2026
 - **Constraint:** The EC2 VM may be used for at most **20 hours** in total. Stop the instance whenever it is not in use.
