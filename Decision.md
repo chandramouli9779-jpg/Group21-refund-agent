@@ -24,7 +24,7 @@ Rule for this log: each decision is proposed, discussed and approved by the lear
 - **Reason:** The problem needs branches, a retry loop with a fixed limit, a pause for human approval and an audit trail. LangGraph supports these directly through state, nodes, edges and checkpoints.
 - **Lecture reference:** S11 slide 55 (refund processing is given as a LangGraph use case); S11 slide 46 (ShopEasy refund workflow)
 
-## D-003: Team structure
+## D-003: Team structure (SUPERSEDED by D-022)
 - **Date:** 20 Dec 2026
 - **Decision:** Two separate, complete implementations (the learner's and Atindra's), each in its own GitHub repo. Whether to merge them or submit them separately will be decided later.
 - **Reason:** Each team member can explain a whole system in the viva.
@@ -57,7 +57,7 @@ Rule for this log: each decision is proposed, discussed and approved by the lear
 - **Reason:** With 8 GB of RAM and no GPU, the laptop cannot run the 7B model reliably. The VM has 28 GB of free RAM, but running on CPU it is still slow and limited to 20 hours (C-001).
 - **Viva point:** Compare how the 3B and 7B models behave on the same cases.
 
-## D-009: Repository name
+## D-009: Repository name (SUPERSEDED by D-022: work moves to `atindra/bits-agentic-refund`)
 - **Date:** 20 Dec 2026
 - **Decision:** `Group21-refund-agent`
 - **Reason:** GitHub does not allow spaces in repository names.
@@ -107,7 +107,7 @@ Rule for this log: each decision is proposed, discussed and approved by the lear
 - **Reason:** The same version on both machines avoids bugs that appear only on the VM, which matters because VM time is limited (C-001). Libraries support 3.12 best.
 - **Note:** 3.12.10 is the last 3.12 release that has a Windows installer; later 3.12 releases are security fixes only.
 
-## D-015: Package management
+## D-015: Package management (SUPERSEDED by D-023)
 - **Date:** 20 Dec 2026
 - **Decision:** `venv` + `pip`, with exact versions pinned in `requirements.txt`
 - **Options considered:** venv + pip, uv
@@ -153,6 +153,42 @@ Rule for this log: each decision is proposed, discussed and approved by the lear
 - **Options considered:** add `.gitattributes` now; do nothing and fix problems if they appear
 - **Reason:** Code is written on Windows (CRLF line endings) and run on Ubuntu (LF). A shell script with CRLF endings fails on Linux (`$'\r': command not found`), which would waste limited VM hours (C-001). Text files are stored in the repository with LF line endings.
 
+## D-022: Join Atindra's repository (Option C)
+- **Date:** 24 Dec 2026
+- **Decision:** Stop building in `Group21-refund-agent` and become the second developer on `atindra/bits-agentic-refund`. Chandramouli owns the **Policy and workflow** workstream (policy data, LLM/RAG, deterministic decision function, LangGraph workflow with human approval, customer replies, 20-case evaluation runner). Atindra owns **Services and safety** (MCP servers, SQLite, authorisation, idempotency, A2A, audit storage).
+- **Working method:** Atindra adds Chandramouli as a collaborator. Work happens on feature branches, merged through pull requests reviewed by the other member. Changes to the shared `contracts.py` are agreed before they are made.
+- **Options considered:** A) two fully separate implementations; B) separate code with shared test data; C) one shared repo with two workstreams
+- **Reason:** MCP and A2A are already working and tested in Atindra's repo (28/28 tests passed on 23 Dec), so Chandramouli can start on the workstream that carries about 6 of the 10 project marks. One complete system is more achievable than two partial ones in the time left.
+- **Viva implication:** Each member must understand the whole system, including the other member's workstream.
+- **Supersedes:** D-003, D-009
+
+## D-023: Package management with uv
+- **Date:** 24 Dec 2026
+- **Decision:** Use `uv`, with `pyproject.toml` and `uv.lock`, as in the shared repo
+- **Supersedes:** D-015
+- **Note:** The venv created for `Group21-refund-agent` is not used for the shared repo.
+
+## D-024: Policy scope taken from the shared repo
+- **Date:** 24 Dec 2026
+- **Decision:** Use the scope already defined in `data/policies.json` and `data/seed.json`: regions `IN-SOUTH` and `IN-NORTH`; policy v1 for purchases before 1 Dec 2026 and v2 from that date; two products (headphones, USB cable) with product FAQs and warranties; policy stored as JSON with typed clauses; money as whole paise; full refunds only (no partial refunds).
+- **Reason:** Already implemented and tested; covers the brief's requirement that policy varies by region and date.
+- **Replaces:** the open Stage 3 scoping questions S3-1 to S3-5.
+
+## D-025: ₹2,000 refund cap
+- **Date:** 24 Dec 2026
+- **Decision:** The system never makes a refund above ₹2,000 (200,000 paise). Human approval cannot override the cap; cases above it are handed over without payment.
+- **Options considered:** human may approve refunds above the cap; never refund above the cap
+- **Reason:** The brief says both "auto-refund only up to ₹2,000" and "never refunds above the limit". The stricter reading cannot break the rule, and it matches Atindra's plan.
+
+## D-026: Windows compatibility
+- **Date:** 24 Dec 2026
+- **Decision:** Chandramouli is responsible for making the shared code run on Windows 11 (for example `.venv\Scripts\python.exe` instead of `.venv/bin/python`, and how servers are started as subprocesses).
+
+## D-027: Joint decision log
+- **Date:** 24 Dec 2026
+- **Decision:** Add `Decision.md` to the shared repo as the joint decision log for both members, alongside `PLAN.md`.
+- **Condition:** Atindra agrees.
+
 ## C-001: Constraint, VM time budget
 - **Date:** 20 Dec 2026
 - **Constraint:** The EC2 VM may be used for at most **20 hours** in total. Stop the instance whenever it is not in use.
@@ -160,4 +196,18 @@ Rule for this log: each decision is proposed, discussed and approved by the lear
 ---
 
 ## PENDING (awaiting approval)
-_None._
+
+### P-001: LLM for the shared code (PENDING)
+D-001/D-008 chose Ollama (local); Atindra's plan says "one hosted LLM", with API budget unverified. The shared code needs one choice, or a switch between them.
+
+### P-002: Submission rules (PENDING)
+Confirm that the course accepts one joint repository from Group21 (D-022 depends on this).
+
+### P-003: What happens to `Group21-refund-agent` (PENDING)
+Options: keep it as a record of setup work, archive it on GitHub, or delete it.
+
+### P-004: Earlier decisions that need review under D-022 (PENDING)
+- D-011 (laptop → GitHub → VM workflow): still works with the shared repo.
+- D-012 (PAT): the fine-grained token must cover `atindra/bits-agentic-refund`.
+- D-021 (.gitattributes): propose adding it to the shared repo.
+
