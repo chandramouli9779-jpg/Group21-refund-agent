@@ -273,6 +273,12 @@ Rule for this log: each decision is proposed, discussed and approved by the lear
 - **Decision:** Wait until PR #1 is merged, then open PR #2 from `feature/retrieval` against `main`, so it shows only the retrieval changes.
 - **Options considered:** a) wait for PR #1 to merge; b) open a stacked PR against `feature/decision-engine` now
 
+## D-039: Review of Atindra's PR #2 (safe payments)
+- **Date:** 25 Dec 2026
+- **Action:** Review comment posted; approval held until Atindra responds.
+- **Point raised:** `save_decision` checks the order against the trusted copy, but not the stored policy documents or logistics evidence. Because `refund_once` reruns `decide()` on the stored inputs, forged documents or evidence would pass the recheck. Suggested checking them against `data/policies.json` and the trusted logistics records, as orders already are.
+- **Integration check:** `main` + PR #2 + `feature/retrieval` merge without conflicts and all 147 tests pass together.
+
 ## C-001: Constraint, VM time budget
 - **Date:** 20 Dec 2026
 - **Constraint:** The EC2 VM may be used for at most **20 hours** in total. Stop the instance whenever it is not in use.
